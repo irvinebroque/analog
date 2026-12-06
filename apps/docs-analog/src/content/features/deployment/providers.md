@@ -266,6 +266,103 @@ export default defineConfig(({ mode }) => ({
 }));
 ```
 
+## Cloudflare Workers
+
+Analog supports deploying both static sites and full-stack server-side rendered apps to [Cloudflare Workers](https://developers.cloudflare.com/workers/).
+
+### Static and Prerendered Sites (SSG / SPA)
+
+For static or prerendered Analog sites, build your app and deploy the `dist/analog/public` directory directly with the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/):
+
+1. Install the `cf` CLI (or run commands with `npx cf`) and sign in:
+
+```bash
+npm install --global cf
+cf auth login
+```
+
+2. Build your Analog app and deploy the static output directory:
+
+```bash
+npm run build
+cf deploy ./dist/analog/public
+```
+
+No configuration file is required: `cf` names the Worker after your `package.json` `name` and uploads `dist/analog/public` to [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). For Nx workspaces, pass `dist/[your-project-name]/analog/public`.
+
+To customize the Worker name, enable SPA fallback routing, or configure custom domains, install `cf` as a development dependency (`npm install -D cf`) and add a [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/) file at the root of your project (requires `"type": "module"` in `package.json`):
+
+```ts [cloudflare.config.ts]
+import { defineConfig } from 'cf/config';
+
+export default defineConfig({
+  worker: {
+    name: 'my-analog-app',
+    compatibilityDate: '2026-12-06',
+    assets: {
+      notFoundHandling: 'single-page-application',
+    },
+  },
+});
+```
+
+`cf deploy ./dist/analog/public` automatically reads settings from `cloudflare.config.ts`. For branch previews, run `cf previews deploy ./dist/analog/public`. In CI environments such as GitHub Actions, run `npm run build` followed by `npx cf deploy ./dist/analog/public` with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` set (see [Use `cf` in CI](https://developers.cloudflare.com/cf/ci/)).
+
+### Full-Stack SSR and API Routes
+
+#### Deploying from Git with Workers Builds
+
+To connect your repository and deploy automatically on every push with [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/):
+
+1. Log in to the Cloudflare dashboard and select your account.
+2. In Account Home, select **Workers & Pages**.
+3. Select **Create application** > **Connect to Git** and choose your GitHub or GitLab repository.
+4. Workers Builds runs [automatic project configuration](https://developers.cloudflare.com/workers/framework-guides/automatic-configuration/) to detect Analog and configure the project for Cloudflare Workers.
+5. Select **Save and Deploy**.
+
+#### Deploying with the Nitro `cloudflare-module` Preset
+
+For full-stack SSR, API routes, and [server functions](/docs/features/data-fetching/server-functions), configure Nitro's `cloudflare-module` preset in `vite.config.ts`:
+
+```ts [vite.config.ts]
+// https://vitejs.dev/config/
+export default defineConfig(({ mode }) => ({
+  // ...other config
+  plugins: [
+    analog(),
+    angular(),
+    nitro({
+      preset: 'cloudflare-module',
+      cloudflare: {
+        deployConfig: true,
+        nodeCompat: true,
+      },
+    }),
+  ],
+}));
+```
+
+Setting `nodeCompat: true` enables the `nodejs_compat` compatibility flag required by Angular SSR and server functions on Cloudflare Workers, and `deployConfig: true` generates the Worker deployment configuration automatically at build time.
+
+Build, preview locally in the Workers runtime, and deploy:
+
+```bash
+npm run build
+npx wrangler dev
+npx wrangler deploy
+```
+
+Alternatively, pass `BUILD_PRESET=cloudflare-module` without changing `vite.config.ts`:
+
+```bash
+BUILD_PRESET=cloudflare-module npm run build
+npx wrangler dev dist/analog/server/index.mjs --assets dist/analog/public --compatibility-flags nodejs_compat
+```
+
+For Nx workspaces, build with `BUILD_PRESET=cloudflare-module npx nx build [your-project-name]`; the server entrypoint is written to `dist/[your-project-name]/analog/server/index.mjs` and static assets to `dist/[your-project-name]/analog/public`.
+
+See the [Analog on Cloudflare Workers guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/analog/) and the [Nitro Cloudflare provider docs](https://nitro.unjs.io/deploy/providers/cloudflare) for details on configuring bindings (such as KV, D1, and R2) in Analog API routes.
+
 ## Cloudflare Pages
 
 Analog supports deploying to [Cloudflare](https://cloudflare.com/) Pages with minimal configuration.
