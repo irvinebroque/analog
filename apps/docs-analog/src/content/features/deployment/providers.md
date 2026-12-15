@@ -274,10 +274,10 @@ Analog supports deploying both static sites and full-stack server-side rendered 
 
 For static or prerendered Analog sites, build your app and deploy the `dist/analog/public` directory directly with the [Cloudflare CLI (`cf`)](https://developers.cloudflare.com/cf/):
 
-1. Install the `cf` CLI (or run commands with `npx cf`) and sign in:
+1. Install the `cf` CLI (or run commands with `npx cf@latest`) and sign in:
 
 ```bash
-npm install --global cf
+npm install --global cf@latest
 cf auth login
 ```
 
@@ -290,7 +290,7 @@ cf deploy ./dist/analog/public
 
 No configuration file is required: `cf` names the Worker after your `package.json` `name` and uploads `dist/analog/public` to [Workers Static Assets](https://developers.cloudflare.com/workers/static-assets/). For Nx workspaces, pass `dist/[your-project-name]/analog/public`.
 
-To customize the Worker name, enable SPA fallback routing, or configure custom domains, install `cf` as a development dependency (`npm install -D cf`) and add a [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/) file at the root of your project (requires `"type": "module"` in `package.json`):
+To customize the Worker name, enable SPA fallback routing, or configure custom domains, install `cf` as a development dependency (`npm install -D cf@latest`) and add a [`cloudflare.config.ts`](https://developers.cloudflare.com/cf/projects/cloudflare-config/) file at the root of your project. Set `"type": "module"` in `package.json`:
 
 ```ts [cloudflare.config.ts]
 import { defineConfig } from 'cf/config';
@@ -349,6 +349,8 @@ Build, preview locally in the Workers runtime, and deploy:
 ```bash
 npm run build
 npx wrangler dev
+# Wrangler uses a separate login from cf
+npx wrangler login
 npx wrangler deploy
 ```
 
@@ -361,7 +363,7 @@ npx wrangler dev dist/analog/server/index.mjs --assets dist/analog/public --comp
 
 For Nx workspaces, build with `BUILD_PRESET=cloudflare-module npx nx build [your-project-name]`; the server entrypoint is written to `dist/[your-project-name]/analog/server/index.mjs` and static assets to `dist/[your-project-name]/analog/public`.
 
-See the [Analog on Cloudflare Workers guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/analog/) and the [Nitro Cloudflare provider docs](https://nitro.unjs.io/deploy/providers/cloudflare) for details on configuring bindings (such as KV, D1, and R2) in Analog API routes.
+See the [Analog on Cloudflare Workers guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/more-web-frameworks/analog/) and the [Nitro Cloudflare provider docs](https://v2.nitro.build/deploy/providers/cloudflare) for details on configuring bindings (such as KV, D1, and R2) in Analog API routes.
 
 ## Cloudflare Pages
 
